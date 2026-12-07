@@ -1,0 +1,80 @@
+name: Compilar AutoDraw REALITY
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'app/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'Starley-AutoDraw-*.zip'
+concurrency:
+  group: autodraw-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Localizar projeto
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+          if [[ -f app/build.gradle.kts && -f settings.gradle.kts ]]; then
+            dir="$GITHUB_WORKSPACE"
+          else
+            matches=()
+            for f in Starley-AutoDraw-*.zip; do
+              if [[ "$f" =~ ^Starley-AutoDraw-[0-9]+(\.[0-9]+)*\.zip$ ]]; then matches+=("$f"); fi
+            done
+            if (( ${#matches[@]} == 0 )); then
+              echo '::error::Nenhum projeto REALITY encontrado.'
+              exit 1
+            fi
+            zip=$(printf '%s\n' "${matches[@]}" | sort -V | tail -n1)
+            dir=$(mktemp -d "$RUNNER_TEMP/autodraw.XXXXXX")
+            unzip -q "$zip" -d "$dir"
+          fi
+          test -f "$dir/settings.gradle.kts"
+          test -f "$dir/app/build.gradle.kts"
+          echo "PROJECT_DIR=$dir" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compilar e testar
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          test -d "$sdk"
+          echo "sdk.dir=$sdk" > "$PROJECT_DIR/local.properties"
+          if ! gradle -p "$PROJECT_DIR" --no-daemon :app:testDebugUnitTest :app:assembleDebug 2>&1 | tee build-log.txt; then
+            if grep -qiE '429|Too Many Requests|Could not find|Could not resolve|Could not get resource' build-log.txt; then
+              gradle -p "$PROJECT_DIR" --no-daemon --refresh-dependencies :app:testDebugUnitTest :app:assembleDebug
+            else
+              exit 1
+            fi
+          fi
+          mkdir -p output
+          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" output/Starley-AutoDraw-REALITY.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Starley-AutoDraw-REALITY-APK
+          path: output/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-reports
+          path: |
+            ${{ env.PROJECT_DIR }}/app/build/test-results/
+            build-log.txt
+          if-no-files-found: ignore
