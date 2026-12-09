@@ -38,6 +38,13 @@ jobs:
             zip=$(printf '%s\n' "${matches[@]}" | sort -V | tail -n1)
             dir=$(mktemp -d "$RUNNER_TEMP/autodraw.XXXXXX")
             unzip -q "$zip" -d "$dir"
+            # Apply the validated 1.5 source delta only to the matching 1.4 archive.
+            if [[ "$zip" == Starley-AutoDraw-1.4.zip && -f "$GITHUB_WORKSPACE/app/upgrade-1.5.patch.gz" ]]; then
+              gzip -dc "$GITHUB_WORKSPACE/app/upgrade-1.5.patch.gz" > "$RUNNER_TEMP/autodraw-1.5.patch"
+              echo '37a5f5e56d13f091dc56e32a6aba5d988e33bf5c9633690bff19442322227db9  '"$RUNNER_TEMP/autodraw-1.5.patch" | sha256sum -c -
+              patch --batch --forward --fuzz=0 -d "$dir" -p1 < "$RUNNER_TEMP/autodraw-1.5.patch"
+              grep -F 'versionName = "1.5"' "$dir/app/build.gradle.kts"
+            fi
           fi
           test -f "$dir/settings.gradle.kts"
           test -f "$dir/app/build.gradle.kts"
