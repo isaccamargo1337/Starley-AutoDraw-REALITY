@@ -1,13 +1,14 @@
 # Starley AutoDraw REALITY
 
-## 1.5 — Clean Anime (experimental)
+## 1.6 — Vector Motion (experimental)
+- ADB Drawing Bot (Unlicense): corner-aware Douglas–Peucker, deduplication, mask-protected simplification.
+- MoonClicker (MIT): distance-proportional interpolation, approximately 16 ms cadence, explicit single finger state, no multitouch. Own implementation; no virtual display routing.
+- Shizuku, focus/UID validation, cancellation, calibration, progress and optional repair preserved.
+- 75 local logic checks passed using a JVM harness; Android build and REALITY test pending.
 
-A compilação aplica a atualização 1.5 à base 1.4 com verificação SHA-256. Um ZIP completo 1.5 ou superior, se enviado, tem prioridade e dispensa o patch.
+Sources:
+- https://github.com/Zebratic/adb-drawing-bot/blob/main/src/point-sampler.js
+- https://github.com/kuomartin/MoonClicker/blob/master/engine/src/main/java/com/xaxaxax/moonclicker/service/TouchPointers.kt
+- https://github.com/kuomartin/MoonClicker/blob/master/engine/src/main/java/com/xaxaxax/moonclicker/service/InputInjector.kt
 
-- Cores pouco saturadas e coerentes preservadas; modo opcional Anime clean.
-- Menos microtraços redundantes, ordenação por região e traços contínuos de até 2,2 larguras.
-- Cadência adaptativa em curvas, pincel fino, Shizuku, copiar HEX e progresso preservados.
-- Zoom manual orientado, sem zoom automático ou reconhecimento semântico de rosto.
-- Prints opcionais. 69 testes locais de lógica aprovados; desempenho real ainda não validado.
-
-APK: Actions > execução concluída > Artifacts > Starley-AutoDraw-REALITY-APK.
+APK: Actions > latest successful run > Artifacts > Starley-AutoDraw-REALITY-APK.
