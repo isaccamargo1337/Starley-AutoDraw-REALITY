@@ -1,12 +1,10 @@
-# Starley AutoDraw REALITY
+# Starley AutoDraw REALITY 1.8 — Smart Preview
 
-## 1.7 — Recovery & Curves (experimental)
-Build applies verified 1.7 patch to 1.6 archive. A full newer ZIP supersedes the patch.
+- Auto, Normal e Anime Clean: comparação de gestos reais planejados, mapa de diferenças, estimativa de duração, gestos curtos e erro simulado.
+- Seleção automática conservadora para proteger a fidelidade.
+- Preenchimento horizontal/vertical adaptativo, máscara explícita de line art, limpeza de tons próximos.
+- Mantém Shizuku, um dedo virtual, recuperação do painel, calibração, progresso e revisão manual. Confirmação antes de trocar plano com progresso.
+- 74 testes de lógica Kotlin aprovados em JVM com harness de asserções. Compilação Android e teste no REALITY ainda precisam ser confirmados.
+- O workflow aplica os patches em ordem à base 1.6. A prévia não é uma captura real e não prevê perda de eventos.
 
-- Shizuku connection timeout/retry, panel restore controls, diagnostics TXT.
-- Private persistent plan and progress; manual resume only.
-- Mask-guarded quadratic Bezier smoothing, sharp corners preserved.
-- Single virtual finger; optional manual print review retained.
-- 68 local logic tests passed. Android CI and actual REALITY validation separate.
-
-References: ADB Drawing Bot (Unlicense), MoonClicker (MIT). See project README in build source.
+APK: Actions > execução bem-sucedida > Artifacts > Starley-AutoDraw-REALITY-APK.

@@ -47,6 +47,12 @@ jobs:
                 echo 'a84251f9809527c5fddade273b15781fc6a6fb1ca5e43e3228dabefe59cf9bd9  '"$GITHUB_WORKSPACE/app/upgrade-1.7.1.patch" | sha256sum -c -
                 patch --batch --forward --fuzz=0 -d "$dir" -p1 < "$GITHUB_WORKSPACE/app/upgrade-1.7.1.patch"
                 grep -F 'versionName = "1.7.1"' "$dir/app/build.gradle.kts"
+                if [[ -f "$GITHUB_WORKSPACE/app/upgrade-1.8.patch.gz" ]]; then
+                  gzip -dc "$GITHUB_WORKSPACE/app/upgrade-1.8.patch.gz" > "$RUNNER_TEMP/autodraw-1.8.patch"
+                  echo '89b90c0aa0197b1817a68697b02483b5dcbb139322ee6bbc74c1a0b4796ab379  '"$RUNNER_TEMP/autodraw-1.8.patch" | sha256sum -c -
+                  patch --batch --forward --fuzz=0 -d "$dir" -p1 < "$RUNNER_TEMP/autodraw-1.8.patch"
+                  grep -F 'versionName = "1.8"' "$dir/app/build.gradle.kts"
+                fi
               fi
             fi
             # Apply the validated 1.5 source delta only to the matching 1.4 archive.
