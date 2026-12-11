@@ -1,0 +1,53 @@
+name: Compilar AutoDraw 1.9
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Starley-AutoDraw-1.9.zip'
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validar ZIP original
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo 'b7c04e7be3c1c67ec5d853ec6e343d65070afde69276b19c021ec85fb2387e6a  Starley-AutoDraw-1.9.zip' | sha256sum -c -
+          dir="$RUNNER_TEMP/autodraw19"
+          mkdir -p "$dir"
+          unzip -q Starley-AutoDraw-1.9.zip -d "$dir"
+          grep -F 'versionName = "1.9"' "$dir/app/build.gradle.kts"
+          echo "PROJECT_DIR=$dir" >> "$GITHUB_ENV"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Gerar APK debug
+        shell: bash
+        run: |
+          set -euo pipefail
+          echo "sdk.dir=$ANDROID_HOME" > "$PROJECT_DIR/local.properties"
+          gradle -p "$PROJECT_DIR" --no-daemon :app:assembleDebug
+          mkdir -p output
+          cp "$PROJECT_DIR/app/build/outputs/apk/debug/app-debug.apk" output/Starley-AutoDraw-REALITY-1.9.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Starley-AutoDraw-REALITY-1.9-APK
+          path: output/*.apk
+          if-no-files-found: error
+      - name: Rodar testes (resultado separado do APK)
+        run: gradle -p "$PROJECT_DIR" --no-daemon :app:testDebugUnitTest
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: AutoDraw-1.9-test-reports
+          path: ${{ env.PROJECT_DIR }}/app/build/test-results/
+          if-no-files-found: ignore
