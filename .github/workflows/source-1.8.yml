@@ -1,0 +1,41 @@
+name: Publicar fonte 1.8
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/source-1.8.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Empacotar fonte 1.8
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir=$(mktemp -d)
+          unzip -q Starley-AutoDraw-1.6.zip -d "$dir"
+          gzip -dc app/upgrade-1.7.patch.gz > "$RUNNER_TEMP/1.7.patch"
+          echo 'b03cde958175abba5c91ab650b6c288094bb439b17975157d71274def0910f84  '"$RUNNER_TEMP/1.7.patch" | sha256sum -c -
+          patch --batch --forward --fuzz=0 -d "$dir" -p1 < "$RUNNER_TEMP/1.7.patch"
+          echo 'a84251f9809527c5fddade273b15781fc6a6fb1ca5e43e3228dabefe59cf9bd9  app/upgrade-1.7.1.patch' | sha256sum -c -
+          patch --batch --forward --fuzz=0 -d "$dir" -p1 < app/upgrade-1.7.1.patch
+          gzip -dc app/upgrade-1.8.patch.gz > "$RUNNER_TEMP/1.8.patch"
+          echo '89b90c0aa0197b1817a68697b02483b5dcbb139322ee6bbc74c1a0b4796ab379  '"$RUNNER_TEMP/1.8.patch" | sha256sum -c -
+          patch --batch --forward --fuzz=0 -d "$dir" -p1 < "$RUNNER_TEMP/1.8.patch"
+          grep -F 'versionName = "1.8"' "$dir/app/build.gradle.kts"
+          test -f "$dir/settings.gradle.kts"
+          (cd "$dir" && zip -q -r "$RUNNER_TEMP/Starley-AutoDraw-1.8.zip" .)
+          unzip -tq "$RUNNER_TEMP/Starley-AutoDraw-1.8.zip"
+      - name: Publicar ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! gh release view v1.8-source >/dev/null 2>&1; then
+            gh release create v1.8-source --target "$GITHUB_SHA" --title "AutoDraw REALITY 1.8 - Codigo-fonte" --notes "Projeto Kotlin/Gradle completo da versao 1.8." --latest=false
+          fi
+          gh release upload v1.8-source "$RUNNER_TEMP/Starley-AutoDraw-1.8.zip" --clobber
